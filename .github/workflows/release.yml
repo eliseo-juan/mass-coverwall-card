@@ -18,6 +18,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      issues: read
+      pull-requests: read
 
     steps:
       - uses: actions/checkout@v4
@@ -27,7 +29,8 @@ jobs:
       - name: Compute new version
         id: version
         run: |
-          LATEST=$(git tag --list 'v*' --sort=-version:refname | head -1)
+          # Stable tags only (vX.Y.Z): beta prereleases like v0.4.0-beta.3 must not count
+          LATEST=$(git tag --list 'v[0-9]*' --sort=-version:refname | grep -Ev -- '-' | head -1)
           LATEST=${LATEST:-v0.0.0}
 
           MAJOR=$(echo "${LATEST#v}" | cut -d. -f1)
@@ -44,22 +47,19 @@ jobs:
           echo "tag=$NEW"          >> $GITHUB_OUTPUT
           echo "previous=$LATEST"  >> $GITHUB_OUTPUT
 
-      - name: Generate changelog
-        id: changelog
-        run: |
-          PREVIOUS="${{ steps.version.outputs.previous }}"
-
-          if [ "$PREVIOUS" = "v0.0.0" ]; then
-            git log --pretty=format:"- %s" --no-merges > changelog.md
-          else
-            git log "${PREVIOUS}..HEAD" --pretty=format:"- %s" --no-merges > changelog.md
-          fi
-
-          cat changelog.md
-
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+
+      - name: Generate changelog
+        id: changelog
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          node .github/scripts/release-notes.mjs "${{ steps.version.outputs.previous }}" > changelog.md
+          cat changelog.md
+
       - name: Install dependencies
         run: npm ci
       - name: Build
