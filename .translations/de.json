@@ -30,5 +30,14 @@
   "error_instance_not_found": "Music Assistant-Instanz nicht gefunden. Überprüfen Sie entity_id.",
   "error_loading_content": "Fehler beim Laden des Inhalts",
   "state_no_items": "Keine Elemente in der Bibliothek gefunden",
-  "aria_play": "Abspielen"
+  "aria_play": "Abspielen",
+  "editor_enqueue": "Beim Antippen",
+  "enqueue_play": "Jetzt abspielen (Warteschlange behalten)",
+  "enqueue_replace": "Warteschlange ersetzen",
+  "enqueue_next": "Als Nächstes abspielen",
+  "enqueue_replace_next": "Restliche Warteschlange ersetzen",
+  "enqueue_add": "Ans Ende der Warteschlange",
+  "editor_favorites_only": "Nur Favoriten",
+  "editor_show_labels": "Titel anzeigen",
+  "editor_entity_template": "Lautsprecher-Template (optional, ersetzt Lautsprecher)"
 }

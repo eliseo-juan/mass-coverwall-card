@@ -30,5 +30,14 @@
   "error_instance_not_found": "Instance Music Assistant introuvable. Vérifiez entity_id.",
   "error_loading_content": "Erreur lors du chargement du contenu",
   "state_no_items": "Aucun élément trouvé dans la bibliothèque",
-  "aria_play": "Lire"
+  "aria_play": "Lire",
+  "editor_enqueue": "Au toucher",
+  "enqueue_play": "Lire maintenant (garder la file)",
+  "enqueue_replace": "Remplacer la file",
+  "enqueue_next": "Lire ensuite",
+  "enqueue_replace_next": "Remplacer la suite de la file",
+  "enqueue_add": "Ajouter à la fin de la file",
+  "editor_favorites_only": "Favoris uniquement",
+  "editor_show_labels": "Afficher les titres",
+  "editor_entity_template": "Modèle d'enceintes (optionnel, remplace les enceintes)"
 }

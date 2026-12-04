@@ -30,5 +30,14 @@
   "error_instance_not_found": "Istanza Music Assistant non trovata. Controlla entity_id.",
   "error_loading_content": "Errore durante il caricamento dei contenuti",
   "state_no_items": "Nessun elemento trovato nella libreria",
-  "aria_play": "Riproduci"
+  "aria_play": "Riproduci",
+  "editor_enqueue": "Al tocco",
+  "enqueue_play": "Riproduci ora (mantieni coda)",
+  "enqueue_replace": "Sostituisci coda",
+  "enqueue_next": "Riproduci dopo",
+  "enqueue_replace_next": "Sostituisci il resto della coda",
+  "enqueue_add": "Aggiungi in fondo alla coda",
+  "editor_favorites_only": "Solo preferiti",
+  "editor_show_labels": "Mostra titoli",
+  "editor_entity_template": "Template altoparlanti (opzionale, sostituisce gli altoparlanti)"
 }

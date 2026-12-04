@@ -1,6 +1,9 @@
 import { localize } from './localize.js';
 import { ROW_HEIGHT, GAP } from './constants.js';
-import { calcCols, calcRows, calcItemWidth, getImageUrl, getUri, getName } from './utils.js';
+import {
+  calcCols, calcRows, calcItemWidth, getImageUrl, getUri, getName, getSubtitle,
+  normalizeManualItem, parseEntityList, resolvePlayerRef, isTemplate,
+} from './utils.js';
 import { setLastDetectedLayout, detectLayout } from './layout.js';
 
 class MassPlaylistCard extends HTMLElement {
@@ -27,11 +30,12 @@ class MassPlaylistCard extends HTMLElement {
   }
 
   setConfig(config) {
-    if (!config.entity_id) throw new Error('mass-coverwall-card: entity_id is required');
+    if (!config.entity_id && !config.entity_template) {
+      throw new Error('mass-coverwall-card: entity_id or entity_template is required');
+    }
     // Backward compat: entity_id used to be a string, now it's an array
-    const entityId = Array.isArray(config.entity_id)
-      ? config.entity_id
-      : [config.entity_id];
+    const rawId    = config.entity_id ?? [];
+    const entityId = Array.isArray(rawId) ? rawId : [rawId];
     // Migrate legacy entity_ids into entity_id array
     const legacy = (config.entity_ids ?? []).filter(e => e && !entityId.includes(e));
     this._config = {
@@ -39,15 +43,69 @@ class MassPlaylistCard extends HTMLElement {
       order_by:     'timestamp_added_desc',
       item_size:    3,
       manual_items: [],
+      enqueue:        'play',
+      favorites_only: false,
+      show_labels:    false,
       ...config,
       entity_id: [...entityId, ...legacy].filter(Boolean),
     };
+    this._configEntryId = null;
     if (this._rendered) this._fetchItems();
   }
 
-  // Returns all entities to play on
+  // Returns all configured entity references (media players and/or helpers)
   _getEntities() {
-    return (this._config.entity_id ?? []).filter(e => e && e.trim());
+    return (this._config.entity_id ?? []).filter(e => typeof e === 'string' && e.trim());
+  }
+
+  // Resolves the configured references into media_player entity ids.
+  // - media_player.*            → used as is
+  // - input_select / select / input_text / sensor / … → its state (entity id(s) or friendly name)
+  // - entity_template (Jinja)   → rendered by Home Assistant
+  async _resolvePlayers() {
+    const states = this._hass?.states ?? {};
+    const refs   = [];
+
+    if (isTemplate(this._config.entity_template)) {
+      refs.push(...parseEntityList(await this._renderTemplate(this._config.entity_template)));
+    } else if (this._config.entity_template) {
+      refs.push(...parseEntityList(this._config.entity_template));
+    }
+
+    for (const id of this._getEntities()) {
+      if (isTemplate(id)) {
+        refs.push(...parseEntityList(await this._renderTemplate(id)));
+      } else if (id.startsWith('media_player.')) {
+        refs.push(id);
+      } else {
+        refs.push(...parseEntityList(states[id]?.state));
+      }
+    }
+
+    const players = refs.map(r => resolvePlayerRef(r, states)).filter(Boolean);
+    return [...new Set(players)];
+  }
+
+  _renderTemplate(template) {
+    const conn = this._hass?.connection;
+    if (!conn?.subscribeMessage) return Promise.resolve('');
+    return new Promise(resolve => {
+      let unsub  = null;
+      let done   = false;
+      const finish = (value) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        if (unsub) unsub();
+        resolve(value);
+      };
+      const timer = setTimeout(() => finish(''), 5000);
+      conn.subscribeMessage(
+        (msg) => finish(msg?.result ?? ''),
+        { type: 'render_template', template, strict: false },
+      ).then(u => { unsub = u; if (done) u(); })
+       .catch(() => finish(''));
+    });
   }
 
   set hass(hass) {
@@ -75,8 +133,9 @@ class MassPlaylistCard extends HTMLElement {
     if (this._configEntryId) return this._configEntryId;
     try {
       const entries = await this._hass.callWS({ type: 'config/entity_registry/list' });
-      const primaryId = Array.isArray(this._config.entity_id) ? this._config.entity_id[0] : this._config.entity_id;
-      const entry   = entries.find(e => e.entity_id === primaryId);
+      const players = await this._resolvePlayers();
+      const entry   = entries.find(e => players.includes(e.entity_id) && e.config_entry_id)
+        ?? entries.find(e => e.platform === 'music_assistant' && e.entity_id?.startsWith('media_player.') && e.config_entry_id);
       if (entry?.config_entry_id) this._configEntryId = entry.config_entry_id;
     } catch (_) { /* silent — config_entry_id may be provided manually */ }
     return this._configEntryId;
@@ -113,6 +172,7 @@ class MassPlaylistCard extends HTMLElement {
           order_by:        this._config.order_by,
           limit:           this._getVisibleCount(),
           offset:          0,
+          ...(this._config.favorites_only ? { favorite: true } : {}),
         },
         return_response: true,
       });
@@ -131,8 +191,8 @@ class MassPlaylistCard extends HTMLElement {
     this._error   = null;
     this._updateGrid();
 
-    const uris = (this._config.manual_items ?? []).filter(u => u && u.trim());
-    if (!uris.length) {
+    const entries = (this._config.manual_items ?? []).map(normalizeManualItem).filter(Boolean);
+    if (!entries.length) {
       this._items   = [];
       this._loading = false;
       this._updateGrid();
@@ -164,7 +224,15 @@ class MassPlaylistCard extends HTMLElement {
       const data     = result?.response ?? result;
       const allItems = data?.items || (Array.isArray(data) ? data : []);
       const byUri    = Object.fromEntries(allItems.map(item => [item.uri, item]));
-      this._items    = uris.map(uri => byUri[uri]).filter(Boolean);
+      this._items    = entries.map(({ uri, label, image }) => {
+        const found = byUri[uri];
+        // Items outside the library are shown only when they carry their own label or cover
+        if (!found && !label && !image) return null;
+        const item = found ? { ...found } : { uri, name: label || uri };
+        if (label) item._label = label;
+        if (image) item._image = image;
+        return item;
+      }).filter(Boolean);
     } catch (err) {
       this._error = err.message || 'Error loading manual items';
     }
@@ -188,29 +256,38 @@ class MassPlaylistCard extends HTMLElement {
 
   // ─── Helpers ──────────────────────────────────────────────────────────────
 
-  _getImageUrl(item) { return getImageUrl(item, this._hass?.auth?.data?.hassUrl || ''); }
+  _getImageUrl(item) {
+    const hassUrl = this._hass?.auth?.data?.hassUrl || '';
+    if (item?._image) {
+      return /^(https?:|data:|\/)/.test(item._image) ? item._image : getImageUrl({ image: item._image }, hassUrl);
+    }
+    return getImageUrl(item, hassUrl);
+  }
   _getUri(item)      { return getUri(item); }
-  _getName(item)     { return getName(item); }
+  _getName(item)     { return item?._label || getName(item); }
 
   async _play(item) {
     const uri      = this._getUri(item);
-    const entities = this._getEntities();
-    if (!uri || !entities.length) return;
+    if (!uri) return;
+    const entities = await this._resolvePlayers();
+    if (!entities.length) return;
+    const mediaType = item?.media_type || this._config.media_type || 'playlist';
 
     for (const entityId of entities) {
       try {
         await this._hass.callService('music_assistant', 'play_media', {
           entity_id:  entityId,
           media_id:   uri,
-          media_type: this._config.media_type || 'playlist',
-          enqueue:    'play',
+          media_type: mediaType,
+          enqueue:    this._config.enqueue || 'play',
         });
       } catch {
         try {
           await this._hass.callService('media_player', 'play_media', {
             entity_id:          entityId,
             media_content_id:   uri,
-            media_content_type: this._config.media_type || 'playlist',
+            media_content_type: mediaType,
+            enqueue:            this._config.enqueue || 'play',
           });
         } catch { /* skip unreachable entity */ }
       }
@@ -264,6 +341,22 @@ class MassPlaylistCard extends HTMLElement {
         background: var(--secondary-background-color, rgba(255,255,255,0.05));
       }
       .placeholder svg { width: 40%; height: 40%; fill: var(--secondary-text-color, #9e9e9e); opacity: 0.4; }
+
+      .label {
+        position: absolute; left: 0; right: 0; bottom: 0;
+        padding: 18px 8px 6px;
+        background: linear-gradient(to top, rgba(0,0,0,0.75), rgba(0,0,0,0));
+        color: #fff;
+        font-family: var(--primary-font-family, inherit);
+        pointer-events: none;
+        z-index: 1;
+        overflow: hidden;
+      }
+      .label .title, .label .subtitle {
+        display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .label .title    { font-size: 12px; font-weight: 500; line-height: 1.3; }
+      .label .subtitle { font-size: 11px; opacity: 0.8; line-height: 1.3; }
 
       .item::after {
         content: ''; position: absolute; inset: 0;
@@ -388,6 +481,23 @@ class MassPlaylistCard extends HTMLElement {
         el.appendChild(img);
       } else {
         el.appendChild(this._makePlaceholder());
+      }
+
+      if (this._config.show_labels) {
+        const label = document.createElement('div');
+        label.className = 'label';
+        const title = document.createElement('span');
+        title.className   = 'title';
+        title.textContent = name;
+        label.appendChild(title);
+        const sub = item?._label ? '' : getSubtitle(item);
+        if (sub) {
+          const s = document.createElement('span');
+          s.className   = 'subtitle';
+          s.textContent = sub;
+          label.appendChild(s);
+        }
+        el.appendChild(label);
       }
 
       el.addEventListener('click', () => {
