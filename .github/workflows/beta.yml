@@ -14,6 +14,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
@@ -25,21 +27,36 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Delete existing beta release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Compute beta version
+        id: version
         run: |
-          gh release delete beta --yes 2>/dev/null || true
-          git push origin :refs/tags/beta 2>/dev/null || true
+          # Latest stable tag (vX.Y.Z, no prerelease suffix); the beta targets the next minor.
+          LATEST=$(git tag --list 'v*' --sort=-version:refname | grep -Ev -- '-' | head -1)
+          LATEST=${LATEST:-v0.0.0}
+          MAJOR=$(echo "${LATEST#v}" | cut -d. -f1)
+          MINOR=$(echo "${LATEST#v}" | cut -d. -f2)
+          TAG="v${MAJOR}.$((MINOR+1)).0-beta.${{ github.run_number }}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
       - name: Create beta release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create beta \
+          gh release create "${{ steps.version.outputs.tag }}" \
             dist/mass-coverwall-card.js \
-            --title "Beta ($(git log -1 --format='%h') — ${{ github.ref_name }})" \
-            --notes "Automated beta build from branch \`${{ github.ref_name }}\`.
+            --target "${{ github.sha }}" \
+            --title "${{ steps.version.outputs.tag }} ($(git log -1 --format='%h') — ${{ github.ref_name }})" \
+            --notes "Automated beta build from branch \`${{ github.ref_name }}\` at \`${{ github.sha }}\`.
 
           ⚠️ This is a pre-release. To install in HACS, enable **Show beta versions** for this repository." \
             --prerelease
+
+      - name: Prune old betas
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Remove the legacy fixed "beta" release and keep only the 5 newest prereleases.
+          gh release delete beta --yes --cleanup-tag 2>/dev/null || true
+          gh release list --limit 100 --json tagName,isPrerelease,createdAt \
+            --jq '[.[] | select(.isPrerelease)] | sort_by(.createdAt) | reverse | .[5:][] | .tagName' \
+            | while read -r t; do gh release delete "$t" --yes --cleanup-tag || true; done
