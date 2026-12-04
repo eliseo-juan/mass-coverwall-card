@@ -29,13 +29,20 @@ const commits = git('log', range, '--first-parent', '--pretty=format:%H%x09%s')
 const CLOSES = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s+(?:[\w.-]+\/[\w.-]+)?#(\d+)/gi;
 const issues = new Map();   // number -> { title, author, prs: Set }
 const other = [];
+const authors = new Set();    // wrote the code (PR authors, direct commit authors)
+const isBot = (u) => !u || u.type === 'Bot' || /\[bot\]$/.test(u.login ?? '');
 
-for (const { subject } of commits) {
+for (const { sha, subject } of commits) {
   const m = subject.match(/^Merge pull request #(\d+)/) || subject.match(/\(#(\d+)\)\s*$/);
-  if (!m) { other.push(subject); continue; }
+  if (!m) {
+    other.push(subject);
+    try { const a = gh(`commits/${sha}`).author; if (!isBot(a)) authors.add(a.login); } catch { /* ignore */ }
+    continue;
+  }
   const prNumber = Number(m[1]);
   let pr;
   try { pr = gh(`pulls/${prNumber}`); } catch { other.push(subject); continue; }
+  if (!isBot(pr.user)) authors.add(pr.user.login);
   const linked = new Set();
   for (const text of [pr.title, pr.body ?? '']) {
     for (const x of text.matchAll(CLOSES)) linked.add(Number(x[1]));
@@ -73,6 +80,14 @@ if (issues.size) {
 if (other.length) {
   lines.push(issues.size ? '## Other changes' : '## Changes', '');
   for (const s of other) lines.push(`- ${s}`);
+  lines.push('');
+}
+const reporters = [...new Set([...issues.values()].filter((i) => i.author && !i.bot).map((i) => i.author))]
+  .filter((u) => !authors.has(u));
+if (authors.size || reporters.length) {
+  lines.push('## Contributors', '');
+  if (authors.size) lines.push(`- Code: ${[...authors].sort().map((u) => `@${u}`).join(', ')}`);
+  if (reporters.length) lines.push(`- Requests and reports: ${reporters.sort().map((u) => `@${u}`).join(', ')}`);
   lines.push('');
 }
 if (!lines.length) lines.push('No notable changes.', '');
