@@ -9,6 +9,15 @@ export const MEDIA_TYPES = [
   { value: 'radio',    labelKey: 'type_radio'    },
 ];
 
+// enqueue modes accepted by music_assistant.play_media
+export const ENQUEUE_OPTIONS = [
+  { value: 'play',         labelKey: 'enqueue_play'         },
+  { value: 'replace',      labelKey: 'enqueue_replace'      },
+  { value: 'next',         labelKey: 'enqueue_next'         },
+  { value: 'replace_next', labelKey: 'enqueue_replace_next' },
+  { value: 'add',          labelKey: 'enqueue_add'          },
+];
+
 // order_by values exposed by Music Assistant
 export const ORDER_BY_OPTIONS = [
   { value: 'timestamp_added_desc', labelKey: 'order_timestamp_added_desc' },

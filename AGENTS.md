@@ -37,6 +37,7 @@ Designed specifically for the **Sections view** of Home Assistant.
 | `src/__tests__/layout.test.js` | Tests for detectLayout() and setLastDetectedLayout() |
 | `src/__tests__/card.test.js` | Tests for MassPlaylistCard config/data logic |
 | `src/__tests__/editor.test.js` | Tests for MassPlaylistCardEditor config normalization and events |
+| `src/__tests__/features.test.js` | Tests for enqueue, favorites, labels/custom covers and dynamic players |
 | `src/__tests__/setup.js` | Vitest global setup — mocks ResizeObserver, registers stub HA elements |
 | `src/__tests__/mockData.js` | Factory helpers: createMockHass, createMockConfig, createMockItem |
 | `hacs.json` | HACS plugin manifest — `filename` must stay `mass-coverwall-card.js` |

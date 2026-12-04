@@ -1,5 +1,8 @@
 import { localize } from './localize.js';
-import { MEDIA_TYPES, ORDER_BY_OPTIONS, MANUAL_SLOTS } from './constants.js';
+import { MEDIA_TYPES, ORDER_BY_OPTIONS, ENQUEUE_OPTIONS, MANUAL_SLOTS } from './constants.js';
+import { getManualUri } from './utils.js';
+
+const escapeAttr = (v) => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 import { _lastDetectedLayout } from './layout.js';
 
 class MassPlaylistCardEditor extends HTMLElement {
@@ -29,6 +32,9 @@ class MassPlaylistCardEditor extends HTMLElement {
       order_by:     'timestamp_added_desc',
       item_size:    3,
       manual_items: [],
+      enqueue:        'play',
+      favorites_only: false,
+      show_labels:    false,
       ...config,
       entity_id: [...entityId, ...legacy].filter(Boolean),
     };
@@ -150,7 +156,7 @@ class MassPlaylistCardEditor extends HTMLElement {
         <div class="section-title">${localize('editor_manual_items', lang)}</div>
         <div class="manual-list" id="manual-list">
           ${Array.from({ length: MANUAL_SLOTS }, (_, i) => {
-            const uri = this._config.manual_items?.[i] ?? '';
+            const uri = getManualUri(this._config.manual_items?.[i]);
             return `
               <div class="slot" draggable="true" data-idx="${i}">
                 <span class="slot-num">${i + 1}</span>
@@ -161,7 +167,7 @@ class MassPlaylistCardEditor extends HTMLElement {
                   type="text"
                   class="uri-input"
                   data-slot="${i}"
-                  value="${uri}"
+                  value="${escapeAttr(uri)}"
                   placeholder="library://playlist/5"
                 />
               </div>`;
@@ -177,9 +183,16 @@ class MassPlaylistCardEditor extends HTMLElement {
     form.schema    = [
       {
         name:     'entity_id',
-        required: true,
         label:    localize('editor_speaker', lang),
-        selector: { entity: { domain: 'media_player', integration: 'music_assistant', multiple: true } },
+        selector: {
+          entity: {
+            multiple: true,
+            filter: [
+              { domain: 'media_player', integration: 'music_assistant' },
+              { domain: ['input_select', 'select', 'input_text'] },
+            ],
+          },
+        },
       },
       {
         name:  'media_type',
@@ -202,6 +215,26 @@ class MassPlaylistCardEditor extends HTMLElement {
         },
       },
       {
+        name:  'enqueue',
+        label: localize('editor_enqueue', lang),
+        selector: {
+          select: {
+            options: ENQUEUE_OPTIONS.map(o => ({ value: o.value, label: localize(o.labelKey, lang) })),
+            mode:    'dropdown',
+          },
+        },
+      },
+      {
+        name:  'favorites_only',
+        label: localize('editor_favorites_only', lang),
+        selector: { boolean: {} },
+      },
+      {
+        name:  'show_labels',
+        label: localize('editor_show_labels', lang),
+        selector: { boolean: {} },
+      },
+      {
         name:  'item_size',
         label: localize('editor_cover_size', lang),
         selector: { number: { min: 1, max: 12, step: 1, mode: 'box' } },
@@ -211,6 +244,11 @@ class MassPlaylistCardEditor extends HTMLElement {
         label: localize('editor_rows', lang),
         selector: { number: { min: 1, max: 20, step: 1, mode: 'box' } },
       }] : []),
+      {
+        name:  'entity_template',
+        label: localize('editor_entity_template', lang),
+        selector: { template: {} },
+      },
     ];
     form.data = { ...this._config };
     form.computeLabel = (s) => s.label ?? s.name;
@@ -235,7 +273,10 @@ class MassPlaylistCardEditor extends HTMLElement {
         const idx = parseInt(input.getAttribute('data-slot'));
         input.addEventListener('change', (e) => {
           const items = [...(this._config.manual_items ?? Array(MANUAL_SLOTS).fill(''))];
-          items[idx]  = e.target.value.trim();
+          const prev  = items[idx];
+          const uri   = e.target.value.trim();
+          // Keep custom label/image when the slot holds an object entry
+          items[idx]  = (prev && typeof prev === 'object') ? { ...prev, uri } : uri;
           this._fire({ ...this._config, manual_items: items });
         });
       });

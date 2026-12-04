@@ -100,6 +100,22 @@ manual_items:
   - library://playlist/5
   - library://playlist/12
   - library://album/42
+  # Custom label and/or cover (also works for URIs outside your library)
+  - uri: library://playlist/7
+    label: Kids
+    image: /local/covers/kids.png
+```
+
+### Dynamic speakers example
+
+Point the card to a helper (`input_select`, `select`, `input_text`) whose state is a
+`media_player` entity id or friendly name, or use a Jinja template:
+
+```yaml
+type: custom:mass-coverwall-card
+entity_id: input_select.active_speaker
+# or
+entity_template: "{{ states('input_select.active_speaker') }}"
 ```
 
 ---
@@ -108,12 +124,16 @@ manual_items:
 
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `entity_id` | `string` or `list` | **required** | One or more Music Assistant `media_player` entities. The first one is used to detect the MA instance. Supports multiroom out of the box. |
-| `media_type` | `string` | `playlist` | Content type: `playlist`, `album`, or `artist` |
+| `entity_id` | `string` or `list` | **required**\* | One or more Music Assistant `media_player` entities, or helpers (`input_select`, `select`, `input_text`) whose state is a player entity id / friendly name. Supports multiroom out of the box. |
+| `entity_template` | `string` | — | Jinja template rendering one or more player entity ids (comma-separated or a list). \*Can replace `entity_id`. |
+| `media_type` | `string` | `playlist` | Content type: `playlist`, `album`, `artist` or `radio` |
+| `enqueue` | `string` | `play` | What happens on tap: `play` (play now, keep queue), `replace` (replace queue), `next`, `replace_next`, `add` |
+| `favorites_only` | `boolean` | `false` | Show only items marked as favorite in Music Assistant |
+| `show_labels` | `boolean` | `false` | Show the title (and artist for albums) over each cover |
 | `order_by` | `string` | `timestamp_added_desc` | Sort order (see table below) |
 | `item_size` | `number` | `3` | Width of each cover in Sections grid columns (1–12) |
 | `rows` | `number` | _(auto)_ | Number of rows to display. **Required for Masonry dashboards.** Leave unset in Sections — the card auto-fits to the card height. |
-| `manual_items` | `list` | `[]` | List of Music Assistant URIs (only used when `order_by: manual`) |
+| `manual_items` | `list` | `[]` | List of Music Assistant URIs, or objects `{ uri, label, image }` for a custom title/cover (only used when `order_by: manual`) |
 | `config_entry_id` | `string` | _(auto-detected)_ | Override the Music Assistant config entry ID |
 
 ### `order_by` values

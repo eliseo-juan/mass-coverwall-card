@@ -30,5 +30,14 @@
   "error_instance_not_found": "Instancia de Music Assistant no encontrada. Comprueba entity_id.",
   "error_loading_content": "Error cargando contenido",
   "state_no_items": "No se encontraron elementos en la biblioteca",
-  "aria_play": "Reproducir"
+  "aria_play": "Reproducir",
+  "editor_enqueue": "Al pulsar",
+  "enqueue_play": "Reproducir ahora (mantener cola)",
+  "enqueue_replace": "Reemplazar cola",
+  "enqueue_next": "Reproducir a continuación",
+  "enqueue_replace_next": "Reemplazar lo siguiente en la cola",
+  "enqueue_add": "Añadir al final de la cola",
+  "editor_favorites_only": "Solo favoritos",
+  "editor_show_labels": "Mostrar títulos",
+  "editor_entity_template": "Plantilla de altavoces (opcional, sustituye a los altavoces)"
 }
