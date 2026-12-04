@@ -1,0 +1,9 @@
+# Añade a configuration.yaml (o créalo en Ajustes → Dispositivos → Ayudantes → Lista desplegable).
+# Las opciones deben ser entity ids de media_player de Music Assistant (o sus nombres amigables).
+input_select:
+  coverwall_test_speaker:
+    name: Coverwall test speaker
+    options:
+      - media_player.CAMBIAME_salon
+      - media_player.CAMBIAME_cocina
+    initial: media_player.CAMBIAME_salon
