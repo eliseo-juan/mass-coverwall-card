@@ -1,0 +1,22 @@
+# Configuration for GitHub's auto-generated release notes (gh release create --generate-notes).
+# PRs are grouped by label; unlabeled PRs fall under "Other changes".
+changelog:
+  exclude:
+    labels:
+      - ignore-for-release
+    authors:
+      - dependabot
+      - github-actions
+  categories:
+    - title: ✨ New features
+      labels:
+        - enhancement
+    - title: 🐛 Bug fixes
+      labels:
+        - bug
+    - title: 📚 Documentation
+      labels:
+        - documentation
+    - title: Other changes
+      labels:
+        - "*"
