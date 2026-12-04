@@ -12,6 +12,8 @@ const [previous = '', head = 'HEAD'] = process.argv.slice(2);
 const repo = process.env.REPO;
 if (!repo) throw new Error('REPO env var (owner/name) is required');
 const owner = repo.split('/')[0];
+const issueLink = (n) => `[#${n}](https://github.com/${repo}/issues/${n})`;
+const prLink = (n) => `[#${n}](https://github.com/${repo}/pull/${n})`;
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 const gh = (path) =>
@@ -49,7 +51,7 @@ for (const { subject } of commits) {
       found++;
     } catch { /* issue not readable: ignore */ }
   }
-  if (!found) other.push(`${pr.title} (#${prNumber})`);
+  if (!found) other.push(`${pr.title} (${prLink(prNumber)})`);
 }
 
 // "REQ: Foo", "[feature request] foo", "Feature Request: foo" -> "Foo"
@@ -62,9 +64,9 @@ const lines = [];
 if (issues.size) {
   lines.push("## What's new", '');
   for (const [n, { title, author, bot, prs }] of [...issues].sort((a, b) => a[0] - b[0])) {
-    const via = [...prs].map((p) => `#${p}`).join(', ');
+    const via = [...prs].map(prLink).join(', ');
     const thanks = author && !bot && author !== owner ? ` — thanks to @${author}` : '';
-    lines.push(`- **${cleanTitle(title)}** (#${n})${thanks} · via ${via}`);
+    lines.push(`- **${cleanTitle(title)}** (${issueLink(n)})${thanks} · via ${via}`);
   }
   lines.push('');
 }
