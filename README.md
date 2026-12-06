@@ -128,6 +128,7 @@ entity_template: "{{ states('input_select.active_speaker') }}"
 | `entity_template` | `string` | — | Jinja template rendering one or more player entity ids (comma-separated or a list). \*Can replace `entity_id`. |
 | `media_type` | `string` | `playlist` | Content type: `playlist`, `album`, `artist` or `radio` |
 | `enqueue` | `string` | `play` | What happens on tap: `play` (play now, keep queue), `replace` (replace queue), `next`, `replace_next`, `add` |
+| `shuffle` | `boolean` | `false` | Turn on shuffle on the selected player(s) when a cover is tapped |
 | `favorites_only` | `boolean` | `false` | Show only items marked as favorite in Music Assistant |
 | `show_labels` | `boolean` | `false` | Show the title (and artist for albums) over each cover |
 | `order_by` | `string` | `timestamp_added_desc` | Sort order (see table below) |

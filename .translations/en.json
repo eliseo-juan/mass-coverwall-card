@@ -37,6 +37,7 @@
   "enqueue_next": "Play next",
   "enqueue_replace_next": "Replace upcoming queue",
   "enqueue_add": "Add to end of queue",
+  "editor_shuffle": "Shuffle on tap",
   "editor_favorites_only": "Favorites only",
   "editor_show_labels": "Show titles",
   "editor_entity_template": "Speakers template (optional, overrides speakers)"

@@ -37,6 +37,7 @@
   "enqueue_next": "Reproduzir a seguir",
   "enqueue_replace_next": "Substituir o resto da fila",
   "enqueue_add": "Adicionar ao fim da fila",
+  "editor_shuffle": "Reproduzir em modo aleatório",
   "editor_favorites_only": "Apenas favoritos",
   "editor_show_labels": "Mostrar títulos",
   "editor_entity_template": "Modelo de altifalantes (opcional, substitui os altifalantes)"

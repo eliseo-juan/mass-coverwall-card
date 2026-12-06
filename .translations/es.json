@@ -37,6 +37,7 @@
   "enqueue_next": "Reproducir a continuación",
   "enqueue_replace_next": "Reemplazar lo siguiente en la cola",
   "enqueue_add": "Añadir al final de la cola",
+  "editor_shuffle": "Reproducir en aleatorio",
   "editor_favorites_only": "Solo favoritos",
   "editor_show_labels": "Mostrar títulos",
   "editor_entity_template": "Plantilla de altavoces (opcional, sustituye a los altavoces)"

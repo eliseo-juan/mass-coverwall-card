@@ -37,6 +37,7 @@
   "enqueue_next": "Riproduci dopo",
   "enqueue_replace_next": "Sostituisci il resto della coda",
   "enqueue_add": "Aggiungi in fondo alla coda",
+  "editor_shuffle": "Riproduci in modalità casuale",
   "editor_favorites_only": "Solo preferiti",
   "editor_show_labels": "Mostra titoli",
   "editor_entity_template": "Template altoparlanti (opzionale, sostituisce gli altoparlanti)"

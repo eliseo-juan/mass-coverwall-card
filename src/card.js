@@ -45,6 +45,7 @@ class MassPlaylistCard extends HTMLElement {
       manual_items: [],
       enqueue:        'play',
       favorites_only: false,
+      shuffle:        false,
       show_labels:    false,
       ...config,
       entity_id: [...entityId, ...legacy].filter(Boolean),
@@ -289,7 +290,12 @@ class MassPlaylistCard extends HTMLElement {
             media_content_type: mediaType,
             enqueue:            this._config.enqueue || 'play',
           });
-        } catch { /* skip unreachable entity */ }
+        } catch { continue; /* skip unreachable entity */ }
+      }
+      if (this._config.shuffle) {
+        try {
+          await this._hass.callService('media_player', 'shuffle_set', { entity_id: entityId, shuffle: true });
+        } catch { /* player may not support shuffle */ }
       }
     }
   }
