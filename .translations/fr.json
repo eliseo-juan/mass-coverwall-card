@@ -37,6 +37,7 @@
   "enqueue_next": "Lire ensuite",
   "enqueue_replace_next": "Remplacer la suite de la file",
   "enqueue_add": "Ajouter à la fin de la file",
+  "editor_shuffle": "Lecture aléatoire au toucher",
   "editor_favorites_only": "Favoris uniquement",
   "editor_show_labels": "Afficher les titres",
   "editor_entity_template": "Modèle d'enceintes (optionnel, remplace les enceintes)"

@@ -61,6 +61,7 @@ describe('card — config', () => {
     card.setConfig({ entity_id: 'media_player.a' });
     expect(card._config.enqueue).toBe('play');
     expect(card._config.favorites_only).toBe(false);
+    expect(card._config.shuffle).toBe(false);
     expect(card._config.show_labels).toBe(false);
   });
 });
@@ -75,6 +76,23 @@ describe('card — playback', () => {
     await card._play(createMockItem());
     expect(card._hass.callService).toHaveBeenCalledWith('music_assistant', 'play_media',
       expect.objectContaining({ entity_id: 'media_player.a', enqueue: 'replace' }));
+  });
+
+  it('does not touch shuffle by default', async () => {
+    card.setConfig({ entity_id: ['media_player.a'] });
+    card._hass = createMockHass();
+    await card._play(createMockItem());
+    expect(card._hass.callService).not.toHaveBeenCalledWith('media_player', 'shuffle_set', expect.anything());
+  });
+
+  it('enables shuffle after play_media when configured', async () => {
+    card.setConfig({ entity_id: ['media_player.a'], shuffle: true });
+    card._hass = createMockHass();
+    await card._play(createMockItem());
+    const calls = card._hass.callService.mock.calls.map(c => c[1]);
+    expect(calls).toEqual(['play_media', 'shuffle_set']);
+    expect(card._hass.callService).toHaveBeenCalledWith('media_player', 'shuffle_set',
+      { entity_id: 'media_player.a', shuffle: true });
   });
 
   it('resolves players from a helper entity', async () => {

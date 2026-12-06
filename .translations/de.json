@@ -37,6 +37,7 @@
   "enqueue_next": "Als Nächstes abspielen",
   "enqueue_replace_next": "Restliche Warteschlange ersetzen",
   "enqueue_add": "Ans Ende der Warteschlange",
+  "editor_shuffle": "Beim Tippen zufällig abspielen",
   "editor_favorites_only": "Nur Favoriten",
   "editor_show_labels": "Titel anzeigen",
   "editor_entity_template": "Lautsprecher-Template (optional, ersetzt Lautsprecher)"

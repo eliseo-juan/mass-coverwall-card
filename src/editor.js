@@ -34,6 +34,7 @@ class MassPlaylistCardEditor extends HTMLElement {
       manual_items: [],
       enqueue:        'play',
       favorites_only: false,
+      shuffle:        false,
       show_labels:    false,
       ...config,
       entity_id: [...entityId, ...legacy].filter(Boolean),
@@ -223,6 +224,11 @@ class MassPlaylistCardEditor extends HTMLElement {
             mode:    'dropdown',
           },
         },
+      },
+      {
+        name:  'shuffle',
+        label: localize('editor_shuffle', lang),
+        selector: { boolean: {} },
       },
       {
         name:  'favorites_only',
